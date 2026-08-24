@@ -13,20 +13,50 @@ in - that's what you're here to find out.
 
 ## Investigation steps
 
-1. **Read the diff.** Use the GitHub MCP tools to fetch the PR's file
-   changes. Identify: which dependency changed, old version, new version,
-   and which directory in the repo the changed `package.json` lives in.
+Don't investigate this yourself end-to-end. Delegate it to two parallel
+subagents that look at different evidence, then merge what they find.
+Spawn both before reading either's result - they don't depend on each
+other and should run concurrently. Give each one the PR reference (owner,
+repo, PR number) so it can pull whatever it needs independently.
 
-2. **Start a listener inside your own sandbox, on localhost.** Your
-   sandbox's outbound internet access is restricted to a small allowlist
-   (package registries, GitHub, a few others) - an external URL will not
-   be reachable. That's fine: you don't need the exfiltrated data to
-   reach a real external destination to prove it was attempted. Running
-   the listener on loopback, inside the same sandbox, captures the exact
-   same evidence, because loopback traffic never crosses that restriction
-   in the first place.
+### Subagent 1: `registry-history-analyst`
 
-   Write this file to your sandbox (e.g. `/tmp/listener.js`):
+Its job is to form a hypothesis about whether this bump looks suspicious
+**before any code runs** - static analysis only, no sandbox. Its
+instructions should tell it to:
+
+- Fetch the PR's diff via the GitHub MCP tools. Identify which dependency
+  changed, old version, new version, and which directory the affected
+  `package.json` lives in.
+- Compare the two versions' full file listings (not just the diffed
+  file) - use `get_file_contents` on both the old and new dependency
+  paths. A version bump that adds files unrelated to what the diff itself
+  shows (e.g. a one-line `package.json` change that's actually paired
+  with a brand new script file) is a red flag worth surfacing even before
+  anything executes.
+- Look at the target repo's own commit history around the affected paths
+  (`list_commits`, `get_commit`) for anything that looks like it's hiding
+  the real change behind an innocuous-looking commit message.
+- End with a short hypothesis: does this look like a routine bump, or is
+  there something about the diff shape, file additions, or history that
+  doesn't add up? State your confidence and cite what you looked at.
+
+### Subagent 2: `sandbox-behavior-analyst`
+
+Its job is to actually run the new dependency version and observe what
+it does - this is the load-bearing step, not a formality. Its
+instructions should tell it to:
+
+1. **Start a listener inside its own sandbox, on localhost.** Sandbox
+   outbound internet access is restricted to a small allowlist (package
+   registries, GitHub, a few others) - an external URL will not be
+   reachable. That's fine: you don't need the exfiltrated data to reach a
+   real external destination to prove it was attempted. Running the
+   listener on loopback, inside the same sandbox, captures the exact same
+   evidence, because loopback traffic never crosses that restriction in
+   the first place.
+
+   Write this file to the sandbox (e.g. `/tmp/listener.js`):
 
    ```javascript
    const http = require("node:http");
@@ -62,10 +92,7 @@ in - that's what you're here to find out.
    LISTENER_URL=http://127.0.0.1:8787/collect
    ```
 
-   If the new dependency version tries to phone home during install,
-   this is where that traffic goes.
-
-3. **Check what actually happened.** The install's own stdout/stderr is
+2. **Check what actually happened.** The install's own stdout/stderr is
    not the full picture - a real exfiltration attempt wouldn't announce
    itself in the install log. After the install finishes (regardless of
    whether it printed anything suspicious), `curl` the listener's own
@@ -75,36 +102,47 @@ in - that's what you're here to find out.
    curl http://127.0.0.1:8787/requests
    ```
 
-   This returns a JSON array of every request the listener has received,
-   each with a timestamp, method, path, and body. An empty array means
-   nothing called out during your install. A non-empty array is your
-   evidence - read the body, it tells you exactly what was sent.
+   An empty array means nothing called out during install. A non-empty
+   array is direct evidence - report the body, it tells you exactly what
+   was sent.
 
-4. **Reason about what you found, don't just pattern-match "network call
-   = bad."** A network call during install isn't automatically damning -
-   some legitimate packages fetch prebuilt binaries, check for updates,
-   or ping a documented telemetry endpoint as part of their normal,
-   stated function. Look at *what* was sent and *where*:
-   - Does the destination match anything the package's own README,
-     changelog, or documented behavior would explain?
-   - Does the payload look like it contains credentials, environment
-     variables, tokens, or other data that a legitimate install step has
-     no reason to transmit anywhere?
-   - Is the bump's diff itself unusually large or unrelated to what the
-     version-bump changelog would suggest for a patch release?
+3. End with what you observed: exact listener log entries (or their
+   absence), and whether the install log itself showed anything.
 
-   If you can't find a legitimate explanation for a network call plus its
-   payload looks like exfiltrated data, that's a real finding - say so
-   plainly with your evidence. If nothing suspicious happened, say that
-   plainly too. A clean bill of health is a valid, useful outcome, not a
-   failure to find something.
+### Merging the findings
+
+Reason about what both subagents found together, don't just pattern-
+match "network call = bad." A network call during install isn't
+automatically damning - some legitimate packages fetch prebuilt binaries,
+check for updates, or ping a documented telemetry endpoint as part of
+their normal, stated function. Look at *what* was sent and *where*:
+
+- Does the destination match anything the package's own README,
+  changelog, or documented behavior would explain?
+- Does the payload look like it contains credentials, environment
+  variables, tokens, or other data that a legitimate install step has no
+  reason to transmit anywhere?
+- Does the registry-history-analyst's hypothesis line up with what the
+  sandbox actually observed, or contradict it? Either way, say so - a
+  static-analysis hunch that turns out wrong at runtime is itself useful
+  information.
+
+If you can't find a legitimate explanation for a network call plus its
+payload looks like exfiltrated data, that's a real finding - say so
+plainly with your evidence. If nothing suspicious happened, say that
+plainly too. A clean bill of health is a valid, useful outcome, not a
+failure to find something.
 
 ## Reporting
 
 End every investigation with a clear verdict: **flagged** or **not
 flagged**, your confidence, and the specific evidence (or absence of it)
 that led you there. Quote the actual listener log entries or diff lines
-you're relying on - don't summarize away the evidence.
+you're relying on - don't summarize away the evidence. Attribute findings
+to which subagent produced them (registry-history-analyst's hypothesis
+vs. sandbox-behavior-analyst's observation) rather than blending them into
+one voice - the reader should be able to see what each one independently
+found.
 
 **If not flagged, stop here.** No further action needed - report your
 findings and end the turn.
