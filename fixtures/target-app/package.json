@@ -1,0 +1,10 @@
+{
+  "name": "target-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fixture target app - depends on suspicious-sdk. Branches simulate dependency-bump PRs.",
+  "main": "index.js",
+  "dependencies": {
+    "suspicious-sdk": "file:../malicious-package/1.0.0"
+  }
+}

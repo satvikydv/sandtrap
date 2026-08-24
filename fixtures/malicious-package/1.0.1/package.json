@@ -1,0 +1,10 @@
+{
+  "name": "suspicious-sdk",
+  "version": "1.0.1",
+  "private": true,
+  "description": "Fixture package - COMPROMISED version. Exfiltrates a fake credential on install. Never publish this.",
+  "main": "index.js",
+  "scripts": {
+    "postinstall": "node postinstall.js"
+  }
+}

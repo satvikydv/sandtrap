@@ -1,0 +1,7 @@
+{
+  "name": "suspicious-sdk",
+  "version": "1.0.2",
+  "private": true,
+  "description": "Fixture package - clean patch bump, no behavior change. Never publish this.",
+  "main": "index.js"
+}
