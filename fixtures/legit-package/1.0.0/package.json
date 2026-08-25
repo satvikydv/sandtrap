@@ -1,0 +1,7 @@
+{
+  "name": "update-ping-sdk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fixture package - baseline, no network activity. See 1.1.0 for the documented update-check feature.",
+  "main": "index.js"
+}

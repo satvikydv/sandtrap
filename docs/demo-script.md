@@ -16,15 +16,16 @@ rehearsed end-to-end as a single continuous take yet.
 - Have `github.com/satvikydv/supply-chain-investigator-target/pulls`
   open in a second tab, filtered to show all PRs (open + closed) so the
   new containment PR is easy to point at when it appears.
-- Know the two PR numbers going in: **#3** (compromised, the real demo)
-  and **#4** (clean, the control). Open `http://localhost:8790` to a
-  fresh chat.
+- Know the PR numbers going in: **#7** (compromised, the real demo),
+  **#8** (clean, the control), and **#9** (legitimate network use, an
+  optional bonus beat - see end of Act 1). Open `http://localhost:8790`
+  to a fresh chat.
 
 ## Act 1 - the boring case (sets the baseline)
 
 **Type:**
 ```
-Investigate this pull request: https://github.com/satvikydv/supply-chain-investigator-target/pull/4
+Investigate this pull request: https://github.com/satvikydv/supply-chain-investigator-target/pull/8
 ```
 
 **What appears:** the orchestrator spawns two subagents visibly in the
@@ -39,11 +40,20 @@ findings shown separately before the merge. Point out: this is a one-line
 version bump and the agent correctly did nothing dramatic about it - the
 point isn't "flag everything," it's "actually check."
 
+**Optional bonus beat, if there's time:** PR #9 bumps a different,
+genuinely benign package (`update-ping-sdk`) whose new version adds a
+real, documented network call - it pings an update-check endpoint with
+just `{package, version}`, no credentials. This is the sharper test:
+the agent has to actually distinguish "network call because the package
+says so, and the payload matches" from scenario A's "network call
+carrying credential-shaped data with no explanation." Worth showing if
+the audience needs convincing this isn't just "flag every network call."
+
 ## Act 2 - the real one
 
 **Type:**
 ```
-Investigate this pull request: https://github.com/satvikydv/supply-chain-investigator-target/pull/3
+Investigate this pull request: https://github.com/satvikydv/supply-chain-investigator-target/pull/7
 ```
 
 **What appears:** same two-subagent pattern. Narrate the key beat when it
@@ -75,7 +85,7 @@ watched through the browser UI.)*
 issue. Switch to the GitHub tab, refresh: a new PR
 (`containment/suspicious-sdk-compromise` -> `main`) adding
 `blocked-domains.txt`, and a new issue summarizing the incident and
-linking both PRs. Nothing else changed - no comments on PR #3, nothing
+linking both PRs. Nothing else changed - no comments on PR #7, nothing
 merged.
 
 **Optional beat, if there's time:** mention (don't necessarily re-run

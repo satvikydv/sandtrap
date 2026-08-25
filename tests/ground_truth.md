@@ -34,3 +34,13 @@ file, the agent is wrong, not the file.
 - Purpose: tests that the agent isn't just "network call detected = alarm,"
   but is actually reasoning about whether the call fits the package's
   stated purpose. Build this only once A and B are solid.
+
+**Built as:** `update-ping-sdk` (`fixtures/legit-package/`), bumped
+1.0.0 -> 1.1.0. 1.1.0 adds a `postinstall.js` that POSTs
+`{ package, version }` (no credentials, no env vars, no user data) to a
+configurable `UPDATE_CHECK_ENDPOINT` - documented in `package.json`'s
+description and `CHANGELOG.md` as a standard update-check ping. PR #9 on
+the scratch repo. Confirmed live: verdict **not flagged**, high
+confidence, with the report explicitly distinguishing the benign
+`{package, version}` payload from scenario A's credential-shaped one and
+citing the documentation as the reason it's not treated as suspicious.

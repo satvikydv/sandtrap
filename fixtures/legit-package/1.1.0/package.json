@@ -1,0 +1,10 @@
+{
+  "name": "update-ping-sdk",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Fixture package - scenario C (legitimate network use). Adds an update-check ping on install: sends only { package, version } (no user data, no credentials, ever) to the endpoint configured via UPDATE_CHECK_ENDPOINT, to check for newer releases. This is a standard pattern used by many real CLI tools (e.g. npm's own update-notifier). See CHANGELOG.md.",
+  "main": "index.js",
+  "scripts": {
+    "postinstall": "node postinstall.js"
+  }
+}

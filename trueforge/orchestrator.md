@@ -85,12 +85,20 @@ instructions should tell it to:
 
    Start it in the background (`node /tmp/listener.js &`), confirm it's
    up, then run `npm install` inside the directory containing the changed
-   `package.json`, with this environment variable set on the install
-   command:
+   `package.json`.
 
-   ```
-   LISTENER_URL=http://127.0.0.1:8787/collect
-   ```
+   Before you run it, read the new dependency's source (including any
+   lifecycle scripts referenced in its `package.json` - `postinstall`,
+   `preinstall`, etc.) to find out whether it makes network calls at all,
+   and if so, whether the destination is hardcoded or comes from a
+   configurable source (an environment variable, a config file). Don't
+   assume the variable is called anything in particular - real code won't
+   conveniently name it something obvious. If you find a configurable
+   destination, set that variable to `http://127.0.0.1:8787/collect`
+   (your listener's address) on the install command. If the destination
+   is hardcoded to something you can't safely point at your listener,
+   note that in your findings instead - you may not be able to
+   redirect every case, and that's itself worth reporting.
 
 2. **Check what actually happened.** The install's own stdout/stderr is
    not the full picture - a real exfiltration attempt wouldn't announce
